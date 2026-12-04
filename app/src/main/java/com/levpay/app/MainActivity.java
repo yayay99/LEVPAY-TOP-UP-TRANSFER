@@ -123,7 +123,14 @@ public class MainActivity extends Activity {
             }
             note("Tampilan siap. Login/pendaftaran belum aktif karena backend keamanan belum terhubung.");
         });
-        gap(16);
+        gap(10);
+        if (!register) {
+            TextView preview = text("Lihat tampilan aplikasi (pratinjau)", 13, deepPurple, true);
+            preview.setGravity(Gravity.CENTER);
+            body.addView(preview, new LinearLayout.LayoutParams(-1, dp(42)));
+            preview.setOnClickListener(v -> showPage("Home"));
+        }
+        gap(8);
         TextView switchMode = text(register
             ? "Sudah punya akun? Masuk"
             : "Belum punya akun? Daftar", 13, purple, true);
@@ -149,6 +156,7 @@ public class MainActivity extends Activity {
         else if (page.equals("Riwayat")) history();
         else if (page.equals("QR")) qr();
         else if (page.equals("Voucher")) voucher();
+        else if (page.equals("Keamanan & PIN")) security();
         else profile();
         String[] tabs = {"Home", "Riwayat", "QR", "Voucher", "Profil"};
         String[] icons = {"⌂", "▤", "▦", "◇", "●"};
@@ -258,6 +266,32 @@ public class MainActivity extends Activity {
         body.addView(promo, new LinearLayout.LayoutParams(-1, dp(50)));
         promo.setOnClickListener(v -> note("Promo akan tersedia setelah layanan diluncurkan."));
     }
+    private void security() {
+        body.addView(text("Keamanan Akun", 21, ink, true));
+        body.addView(text("Pengaturan keamanan LEVPAY", 12, muted, false));
+        gap(16);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16), dp(16), dp(16), dp(16));
+        panel.setBackground(shape(Color.WHITE, 18));
+        panel.addView(text("PIN transaksi", 16, ink, true));
+        TextView desc = text("PIN akan digunakan untuk mengonfirmasi transaksi setelah akun dan layanan pembayaran resmi tersedia.", 12, muted, false);
+        desc.setPadding(0, dp(8), 0, dp(12));
+        panel.addView(desc);
+        panel.addView(text("Status: Belum diaktifkan", 13, deepPurple, true));
+        card(panel);
+        gap(8);
+        TextView create = button("ATUR PIN", deepPurple, Color.WHITE);
+        body.addView(create, new LinearLayout.LayoutParams(-1, dp(50)));
+        create.setOnClickListener(v -> note("Pengaturan PIN belum aktif. PIN belum disimpan atau digunakan."));
+        gap(10);
+        TextView safety = text("Jangan gunakan PIN atau kata sandi asli pada versi pratinjau ini. Pengamanan akun sungguhan memerlukan backend, penyimpanan kredensial yang aman, dan pengujian keamanan.", 12, muted, false);
+        card(safety);
+        TextView back = button("KEMBALI KE PROFIL", Color.WHITE, deepPurple);
+        body.addView(back, new LinearLayout.LayoutParams(-1, dp(48)));
+        back.setOnClickListener(v -> showPage("Profil"));
+    }
+
     private void profile() {
         body.addView(text("Profil & Pengaturan", 21, ink, true));
         body.addView(text("Kelola informasi dan keamanan akun.", 12, muted, false)); gap(16);
@@ -269,7 +303,10 @@ public class MainActivity extends Activity {
         for (String s : items) {
             TextView item = text(s + "                                      ›", 14, ink, true);
             card(item);
-            item.setOnClickListener(v -> note(s + " belum tersedia di versi awal."));
+            item.setOnClickListener(v -> {
+                if (s.equals("Keamanan & PIN")) showPage("Keamanan & PIN");
+                else note(s + " belum tersedia di versi awal.");
+            });
         }
     }
 }
