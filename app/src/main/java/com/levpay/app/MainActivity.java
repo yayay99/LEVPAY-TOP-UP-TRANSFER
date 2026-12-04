@@ -10,14 +10,13 @@ import android.view.View;
 import android.widget.*;
 
 public class MainActivity extends Activity {
-    private final int purple = Color.rgb(105,  fifty(), 190);
+    private final int purple = Color.rgb(105, 50, 190);
     private final int deepPurple = Color.rgb(78, 42, 150);
     private final int pale = Color.rgb(246, 242, 255);
     private final int ink = Color.rgb(42, 31, 62);
     private LinearLayout root, body, nav;
     private String current = "Home";
 
-    private int fifty() { return 50; }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
