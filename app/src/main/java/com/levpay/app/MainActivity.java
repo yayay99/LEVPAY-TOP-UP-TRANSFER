@@ -8,6 +8,14 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.text.InputType;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.PhoneAuthOptions;
+import com.google.firebase.auth.PhoneAuthProvider;
+import com.google.firebase.auth.PhoneAuthCredential;
+import com.google.firebase.auth.UserProfileChangeRequest;
+import java.util.concurrent.TimeUnit;
 
 public class MainActivity extends Activity {
     private final int purple = Color.rgb(105, 50, 190);
@@ -19,7 +27,10 @@ public class MainActivity extends Activity {
     private String current = "Home";
     private String historyFilter = "Semua";
     private String voucherFilter = "Semua";
-    private EditText authName, authContact, authPassword, authConfirm;
+    private EditText authName, authContact, authPassword, authConfirm, otpField;
+    private FirebaseAuth firebaseAuth;
+    private String authMode = "Email";
+    private String verificationId;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -28,6 +39,7 @@ public class MainActivity extends Activity {
         getWindow().getDecorView().setSystemUiVisibility(
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
+        firebaseAuth = FirebaseAuth.getInstance();
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(pale);
@@ -89,61 +101,103 @@ public class MainActivity extends Activity {
         return e;
     }
 
-    // Tampilan autentikasi awal. Belum memproses atau menyimpan kredensial.
+    // Login email dan nomor HP menggunakan Firebase Authentication.
     private void showAuth(boolean register) {
         body.removeAllViews();
         nav.setVisibility(View.GONE);
         body.setPadding(dp(22), dp(34), dp(22), dp(22));
-        TextView brand = text("LEVPAY", 30, deepPurple, true);
-        body.addView(brand);
-        TextView subtitle = text("TOP UP & TRANSFER", 11, purple, true);
-        body.addView(subtitle);
-        gap(34);
-        TextView heading = text(register ? "Buat Akun" : "Selamat Datang", 25, ink, true);
-        body.addView(heading);
-        TextView desc = text(register
-            ? "Lengkapi data untuk menyiapkan akun LEVPAY."
-            : "Masuk ke akun LEVPAY kamu.", 13, muted, false);
-        body.addView(desc);
-        gap(22);
-        if (register) authName = authField("Nama lengkap", 1);
-        authContact = authField("Nomor HP atau email", 33);
-        authPassword = authField("Kata sandi", 129);
-        if (register) authConfirm = authField("Ulangi kata sandi", 129);
+        body.addView(text("LEVPAY", 30, deepPurple, true));
+        body.addView(text("TOP UP & TRANSFER", 11, purple, true));
+        gap(30);
+        body.addView(text(register ? "Buat Akun" : "Selamat Datang", 25, ink, true));
+        body.addView(text(register ? "Daftar menggunakan email atau nomor HP." : "Masuk ke akun LEVPAY kamu.", 13, muted, false));
+        gap(20);
+        LinearLayout modes = new LinearLayout(this);
+        TextView email = button("EMAIL", authMode.equals("Email") ? deepPurple : Color.WHITE, authMode.equals("Email") ? Color.WHITE : deepPurple);
+        TextView phone = button("NOMOR HP", authMode.equals("Phone") ? deepPurple : Color.WHITE, authMode.equals("Phone") ? Color.WHITE : deepPurple);
+        modes.addView(email, new LinearLayout.LayoutParams(0, dp(46), 1));
+        modes.addView(phone, new LinearLayout.LayoutParams(0, dp(46), 1));
+        body.addView(modes);
+        email.setOnClickListener(v -> { authMode = "Email"; showAuth(register); });
+        phone.setOnClickListener(v -> { authMode = "Phone"; showAuth(register); });
+        if (register) authName = authField("Nama lengkap", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME);
+        authContact = authField(authMode.equals("Email") ? "Alamat email" : "Nomor HP (+62812...)", authMode.equals("Email") ? InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS | InputType.TYPE_CLASS_TEXT : InputType.TYPE_CLASS_PHONE);
+        if (authMode.equals("Email")) {
+            authPassword = authField("Kata sandi (minimal 6 karakter)", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+            if (register) authConfirm = authField("Ulangi kata sandi", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        } else if (verificationId != null) {
+            otpField = authField("Kode OTP SMS", InputType.TYPE_CLASS_NUMBER);
+        }
         gap(8);
-        TextView action = button(register ? "DAFTAR" : "MASUK", deepPurple, Color.WHITE);
+        TextView action = button(authMode.equals("Phone") ? (verificationId == null ? "KIRIM KODE OTP" : "VERIFIKASI OTP") : (register ? "DAFTAR" : "MASUK"), deepPurple, Color.WHITE);
         body.addView(action, new LinearLayout.LayoutParams(-1, dp(52)));
         action.setOnClickListener(v -> {
             String contact = authContact.getText().toString().trim();
+            if (contact.isEmpty()) { note("Isi email atau nomor HP."); return; }
+            if (authMode.equals("Phone")) {
+                if (verificationId == null) {
+                    if (!contact.startsWith("+")) { note("Gunakan format internasional, contoh +62812..."); return; }
+                    PhoneAuthOptions options = PhoneAuthOptions.newBuilder(firebaseAuth)
+                        .setPhoneNumber(contact).setTimeout(60L, TimeUnit.SECONDS).setActivity(this)
+                        .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+                            @Override public void onVerificationCompleted(PhoneAuthCredential credential) {
+                                firebaseAuth.signInWithCredential(credential).addOnCompleteListener(MainActivity.this, task -> {
+                                    if (task.isSuccessful()) showPage("Home"); else note("Login nomor HP gagal.");
+                                });
+                            }
+                            @Override public void onVerificationFailed(com.google.firebase.FirebaseException e) {
+                                note("OTP gagal dikirim: " + e.getLocalizedMessage());
+                            }
+                            @Override public void onCodeSent(String id, PhoneAuthProvider.ForceResendingToken token) {
+                                verificationId = id; note("OTP terkirim. Masukkan kode SMS."); showAuth(false);
+                            }
+                        }).build();
+                    PhoneAuthProvider.verifyPhoneNumber(options);
+                } else {
+                    String code = otpField == null ? "" : otpField.getText().toString().trim();
+                    if (code.isEmpty()) { note("Masukkan kode OTP."); return; }
+                    firebaseAuth.signInWithCredential(PhoneAuthProvider.getCredential(verificationId, code))
+                        .addOnCompleteListener(this, task -> {
+                            if (task.isSuccessful()) { verificationId = null; showPage("Home"); }
+                            else note("Kode OTP salah atau kedaluwarsa.");
+                        });
+                }
+                return;
+            }
             String password = authPassword.getText().toString();
-            if (contact.isEmpty() || password.isEmpty() ||
-                (register && (authName.getText().toString().trim().isEmpty() ||
-                authConfirm.getText().toString().isEmpty()))) {
-                note("Lengkapi semua kolom terlebih dahulu.");
-                return;
+            if (password.length() < 6) { note("Kata sandi minimal 6 karakter."); return; }
+            if (register) {
+                if (authName.getText().toString().trim().isEmpty() || !password.equals(authConfirm.getText().toString())) {
+                    note("Periksa nama dan konfirmasi kata sandi."); return;
+                }
+                firebaseAuth.createUserWithEmailAndPassword(contact, password).addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        FirebaseUser user = firebaseAuth.getCurrentUser();
+                        if (user != null) {
+                            user.updateProfile(new UserProfileChangeRequest.Builder().setDisplayName(authName.getText().toString().trim()).build());
+                            user.sendEmailVerification();
+                        }
+                        firebaseAuth.signOut();
+                        note("Akun dibuat. Verifikasi email sebelum masuk.");
+                        showAuth(false);
+                    } else note("Pendaftaran gagal. Periksa email dan coba lagi.");
+                });
+            } else {
+                firebaseAuth.signInWithEmailAndPassword(contact, password).addOnCompleteListener(this, task -> {
+                    if (task.isSuccessful()) {
+                        FirebaseUser user = firebaseAuth.getCurrentUser();
+                        if (user != null && user.isEmailVerified()) showPage("Home");
+                        else { firebaseAuth.signOut(); note("Verifikasi email dahulu sebelum masuk."); }
+                    } else note("Login gagal. Periksa email dan kata sandi.");
+                });
             }
-            if (register && !password.equals(authConfirm.getText().toString())) {
-                note("Kata sandi belum sama.");
-                return;
-            }
-            note("Tampilan siap. Login/pendaftaran belum aktif karena backend keamanan belum terhubung.");
         });
-        gap(10);
-        if (!register) {
-            TextView preview = text("Lihat tampilan aplikasi (pratinjau)", 13, deepPurple, true);
-            preview.setGravity(Gravity.CENTER);
-            body.addView(preview, new LinearLayout.LayoutParams(-1, dp(42)));
-            preview.setOnClickListener(v -> showPage("Home"));
-        }
-        gap(8);
-        TextView switchMode = text(register
-            ? "Sudah punya akun? Masuk"
-            : "Belum punya akun? Daftar", 13, purple, true);
+        gap(12);
+        TextView switchMode = text(register ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar", 13, purple, true);
         switchMode.setGravity(Gravity.CENTER);
         body.addView(switchMode, new LinearLayout.LayoutParams(-1, dp(44)));
-        switchMode.setOnClickListener(v -> showAuth(!register));
-        gap(18);
-        TextView disclaimer = text("Versi uji tampilan: jangan gunakan kata sandi asli. Data belum dikirim atau disimpan.", 11, muted, false);
+        switchMode.setOnClickListener(v -> { verificationId = null; showAuth(!register); });
+        TextView disclaimer = text("Jangan bagikan kata sandi atau kode OTP kepada siapa pun.", 11, muted, false);
         disclaimer.setGravity(Gravity.CENTER);
         body.addView(disclaimer);
     }
