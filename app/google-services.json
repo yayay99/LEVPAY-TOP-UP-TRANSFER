@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "631015523988",
+    "project_id": "levpay-c83d9",
+    "storage_bucket": "levpay-c83d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:631015523988:android:cd9275e0b2844e22aed681",
+        "android_client_info": {
+          "package_name": "com.levpay.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAr1LUZM3D2tlrQfGnKCeD0M882xS0daJA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
