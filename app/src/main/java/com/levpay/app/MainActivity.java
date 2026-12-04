@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     private String current = "Home";
     private String historyFilter = "Semua";
     private String voucherFilter = "Semua";
+    private EditText authName, authContact, authPassword, authConfirm;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -43,7 +44,7 @@ public class MainActivity extends Activity {
         nav.setBackgroundColor(Color.WHITE);
         nav.setElevation(dp(8));
         root.addView(nav, new LinearLayout.LayoutParams(-1, dp(68)));
-        showPage("Home");
+        showAuth(false);
     }
 
     private int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density + 0.5f); }
@@ -69,8 +70,75 @@ public class MainActivity extends Activity {
     private void note(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
+    private EditText authField(String hint, int inputType) {
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTextSize(14);
+        e.setHint(hint);
+        e.setInputType(inputType);
+        e.setPadding(dp(14), 0, dp(14), 0);
+        e.setBackground(shape(Color.WHITE, 14));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(52));
+        p.bottomMargin = dp(10);
+        body.addView(e, p);
+        return e;
+    }
+
+    // Tampilan autentikasi awal. Belum memproses atau menyimpan kredensial.
+    private void showAuth(boolean register) {
+        body.removeAllViews();
+        nav.setVisibility(View.GONE);
+        body.setPadding(dp(22), dp(34), dp(22), dp(22));
+        TextView brand = text("LEVPAY", 30, deepPurple, true);
+        body.addView(brand);
+        TextView subtitle = text("TOP UP & TRANSFER", 11, purple, true);
+        body.addView(subtitle);
+        gap(34);
+        TextView heading = text(register ? "Buat Akun" : "Selamat Datang", 25, ink, true);
+        body.addView(heading);
+        TextView desc = text(register
+            ? "Lengkapi data untuk menyiapkan akun LEVPAY."
+            : "Masuk ke akun LEVPAY kamu.", 13, muted, false);
+        body.addView(desc);
+        gap(22);
+        if (register) authName = authField("Nama lengkap", 1);
+        authContact = authField("Nomor HP atau email", 33);
+        authPassword = authField("Kata sandi", 129);
+        if (register) authConfirm = authField("Ulangi kata sandi", 129);
+        gap(8);
+        TextView action = button(register ? "DAFTAR" : "MASUK", deepPurple, Color.WHITE);
+        body.addView(action, new LinearLayout.LayoutParams(-1, dp(52)));
+        action.setOnClickListener(v -> {
+            String contact = authContact.getText().toString().trim();
+            String password = authPassword.getText().toString();
+            if (contact.isEmpty() || password.isEmpty() ||
+                (register && (authName.getText().toString().trim().isEmpty() ||
+                authConfirm.getText().toString().isEmpty()))) {
+                note("Lengkapi semua kolom terlebih dahulu.");
+                return;
+            }
+            if (register && !password.equals(authConfirm.getText().toString())) {
+                note("Kata sandi belum sama.");
+                return;
+            }
+            note("Tampilan siap. Login/pendaftaran belum aktif karena backend keamanan belum terhubung.");
+        });
+        gap(16);
+        TextView switchMode = text(register
+            ? "Sudah punya akun? Masuk"
+            : "Belum punya akun? Daftar", 13, purple, true);
+        switchMode.setGravity(Gravity.CENTER);
+        body.addView(switchMode, new LinearLayout.LayoutParams(-1, dp(44)));
+        switchMode.setOnClickListener(v -> showAuth(!register));
+        gap(18);
+        TextView disclaimer = text("Versi uji tampilan: jangan gunakan kata sandi asli. Data belum dikirim atau disimpan.", 11, muted, false);
+        disclaimer.setGravity(Gravity.CENTER);
+        body.addView(disclaimer);
+    }
+
     private void showPage(String page) {
-        current = page; body.removeAllViews(); nav.removeAllViews();
+        current = page; body.removeAllViews(); nav.removeAllViews(); nav.setVisibility(View.VISIBLE);
+        body.setPadding(dp(18), dp(18), dp(18), dp(16));
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         TextView brand = text("LEVPAY", 24, deepPurple, true);
