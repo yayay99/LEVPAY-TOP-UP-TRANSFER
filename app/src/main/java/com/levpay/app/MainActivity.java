@@ -41,9 +41,14 @@ public class MainActivity extends Activity {
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(Color.WHITE);
-        nav.setElevation(dp(8));
-        root.addView(nav, new LinearLayout.LayoutParams(-1, dp(68)));
+        nav.setBackground(shape(Color.WHITE, 24));
+        nav.setElevation(dp(10));
+        nav.setPadding(dp(4), 0, dp(4), 0);
+        nav.setClipChildren(false);
+        nav.setClipToPadding(false);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
+        root.addView(nav, new LinearLayout.LayoutParams(-1, dp(78)));
         showAuth(false);
     }
 
@@ -162,13 +167,31 @@ public class MainActivity extends Activity {
         String[] icons = {"⌂", "▤", "▦", "◇", "●"};
         for (int i=0; i<tabs.length; i++) {
             final String tab = tabs[i];
-            LinearLayout item = new LinearLayout(this); item.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            int c = tab.equals(page) ? purple : muted;
-            TextView ico = text(icons[i], 19, c, true); ico.setGravity(Gravity.CENTER);
-            TextView label = text(tab, 10, c, tab.equals(page));
-            label.setGravity(Gravity.CENTER); item.addView(ico); item.addView(label);
-            nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
+            if (tab.equals("QR")) {
+                item.setBackground(shape(deepPurple, 50));
+                item.setElevation(dp(8));
+                TextView qrIcon = text("▦", 27, Color.WHITE, true);
+                qrIcon.setGravity(Gravity.CENTER);
+                TextView qrLabel = text("QR", 13, Color.WHITE, true);
+                qrLabel.setGravity(Gravity.CENTER);
+                item.addView(qrIcon);
+                item.addView(qrLabel);
+                LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(0, dp(72), 1);
+                qp.setMargins(dp(3), -dp(13), dp(3), 0);
+                nav.addView(item, qp);
+            } else {
+                int tint = tab.equals(page) ? purple : Color.rgb(145, 145, 153);
+                TextView ico = text(icons[i], 25, tint, true);
+                ico.setGravity(Gravity.CENTER);
+                TextView label = text(tab, 11, tint, tab.equals(page));
+                label.setGravity(Gravity.CENTER);
+                item.addView(ico);
+                item.addView(label);
+                nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
+            }
             item.setOnClickListener(v -> showPage(tab));
         }
     }
