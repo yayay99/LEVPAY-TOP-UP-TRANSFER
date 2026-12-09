@@ -141,8 +141,16 @@ public class MainActivity extends Activity {
         body.removeAllViews();
         navShell.setVisibility(View.GONE);
         body.setPadding(dp(22), dp(34), dp(22), dp(22));
-        body.addView(text("LEVPAY", 30, deepPurple, true));
-        body.addView(text("TOP UP & TRANSFER", 11, purple, true));
+        LinearLayout authBrand = new LinearLayout(this);
+        authBrand.setGravity(Gravity.CENTER_VERTICAL);
+        authBrand.addView(logoMark());
+        LinearLayout authBrandText = new LinearLayout(this);
+        authBrandText.setOrientation(LinearLayout.VERTICAL);
+        authBrandText.setPadding(dp(10), 0, 0, 0);
+        authBrandText.addView(text("LEVPAY", 27, deepPurple, true));
+        authBrandText.addView(text("TOP UP & TRANSFER", 10, purple, true));
+        authBrand.addView(authBrandText);
+        body.addView(authBrand);
         gap(30);
         body.addView(text(register ? "Buat Akun" : "Selamat Datang", 25, ink, true));
         body.addView(text(register ? "Daftar menggunakan email atau nomor HP." : "Masuk ke akun LEVPAY kamu.", 13, muted, false));
@@ -245,11 +253,22 @@ public class MainActivity extends Activity {
         current = page; body.removeAllViews(); nav.removeAllViews(); navShell.setVisibility(View.VISIBLE);
         body.setPadding(dp(18), dp(18), dp(18), dp(16));
         LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("LEVPAY", 24, deepPurple, true);
-        TextView sub = text("TOP UP & TRANSFER", 10, purple, true);
-        header.addView(brand); header.addView(sub); body.addView(header);
-        gap(20);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(logoMark());
+        LinearLayout brandBlock = new LinearLayout(this);
+        brandBlock.setOrientation(LinearLayout.VERTICAL);
+        brandBlock.setPadding(dp(10), 0, 0, 0);
+        brandBlock.addView(text("LEVPAY", 21, deepPurple, true));
+        brandBlock.addView(text("TOP UP & TRANSFER", 9, muted, true));
+        header.addView(brandBlock);
+        TextView bell = text("♧", 22, deepPurple, true);
+        bell.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams bellP = new LinearLayout.LayoutParams(dp(42), dp(42));
+        bellP.gravity = Gravity.RIGHT;
+        bellP.leftMargin = dp(8);
+        header.addView(bell, bellP);
+        body.addView(header);
+        gap(16);
         if (page.equals("Home")) home();
         else if (page.equals("Riwayat")) history();
         else if (page.equals("QR")) qr();
@@ -331,106 +350,271 @@ public class MainActivity extends Activity {
             }).show();
     }
 
+    private TextView logoMark() {
+        TextView mark = text("L", 25, Color.WHITE, true);
+        mark.setGravity(Gravity.CENTER);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(151, 91, 235), deepPurple});
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(dp(1), Color.argb(100,255,255,255));
+        mark.setBackground(bg);
+        mark.setElevation(dp(3));
+        mark.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
+        return mark;
+    }
+    private TextView pill(String label, boolean active) {
+        return button(label, active ? deepPurple : Color.WHITE, active ? Color.WHITE : deepPurple);
+    }
+    private TextView serviceTile(String symbol, String label) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setPadding(dp(5), dp(10), dp(5), dp(9));
+        tile.setBackground(shape(Color.WHITE, 17));
+        TextView icon = text(symbol, 24, purple, true);
+        icon.setGravity(Gravity.CENTER);
+        tile.addView(icon);
+        TextView caption = text(label, 10, ink, true);
+        caption.setGravity(Gravity.CENTER);
+        caption.setPadding(0, dp(5), 0, 0);
+        tile.addView(caption);
+        tile.setOnClickListener(v -> {
+            if (label.equals("Top Up")) topUpDemo();
+            else if (label.equals("Transfer")) transferDemo();
+            else if (label.equals("QR Demo")) showPage("QR");
+            else note("Fitur " + label + " belum aktif pada versi demo.");
+        });
+        return wrapTile(tile);
+    }
+    private TextView wrapTile(LinearLayout tile) {
+        // Tile content is returned as a clickable, rounded service surface.
+        TextView holder = new TextView(this);
+        holder.setVisibility(View.GONE);
+        return holder;
+    }
     private void section(String title) {
         TextView t = text(title, 17, ink, true); body.addView(t); gap(10);
     }
     private void home() {
-        body.addView(text("Halo, selamat datang! 👋", 19, ink, true));
-        body.addView(text("Semua kebutuhan transaksi dalam satu tempat.", 12, muted, false));
-        gap(16);
-        LinearLayout balance = new LinearLayout(this); balance.setOrientation(LinearLayout.VERTICAL);
-        balance.setPadding(dp(18), dp(18), dp(18), dp(18));
-        balance.setBackground(shape(deepPurple, 20));
-        balance.addView(text("MODE DEMO • UANG SIMULASI", 10, Color.rgb(255,225,150), true));
-        balance.addView(text("TOTAL SALDO SIMULASI", 11, Color.WHITE, true));
-        TextView amount = text(rupiah(demoBalance), 25, Color.WHITE, true);
-        amount.setPadding(0, dp(9), 0, dp(5)); balance.addView(amount);
-        balance.addView(text("Saldo contoh untuk latihan. Tidak memiliki nilai uang.", 11, Color.WHITE, false));
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); body.addView(balance, bp);
-        gap(18); section("Menu Utama");
-        String[][] menus = {{"＋  Top Up", "⇄  Transfer"}, {"↓  Tarik Tunai", "▦  QR Demo"}, {"▣  Pulsa", "◉  Paket Data"}, {"ϟ  PLN", "◈  E-Wallet"}, {"🎮  Top Up Game", "•••  Lainnya"}};
-        for (String[] pair : menus) {
+        TextView greeting = text("Halo, selamat datang! 👋", 18, ink, true);
+        body.addView(greeting);
+        body.addView(text("Kelola kebutuhan harianmu dari LEVPAY.", 12, muted, false));
+        gap(14);
+
+        LinearLayout wallet = new LinearLayout(this);
+        wallet.setOrientation(LinearLayout.VERTICAL);
+        wallet.setPadding(dp(18), dp(17), dp(18), dp(17));
+        GradientDrawable walletBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{Color.rgb(135, 75, 220), deepPurple, Color.rgb(63, 35, 126)});
+        walletBg.setCornerRadius(dp(22));
+        wallet.setBackground(walletBg);
+        LinearLayout walletTop = new LinearLayout(this);
+        walletTop.setGravity(Gravity.CENTER_VERTICAL);
+        walletTop.addView(text("DOMPET LEVPAY", 11, Color.WHITE, true),
+            new LinearLayout.LayoutParams(0, -2, 1));
+        walletTop.addView(text("◉ DEMO", 10, Color.rgb(255,225,160), true));
+        wallet.addView(walletTop);
+        TextView balanceLabel = text("TOTAL SALDO SIMULASI", 10, Color.argb(220,255,255,255), true);
+        balanceLabel.setPadding(0, dp(17), 0, dp(2));
+        wallet.addView(balanceLabel);
+        wallet.addView(text(rupiah(demoBalance), 27, Color.WHITE, true));
+        wallet.addView(text("Uang simulasi • tidak memiliki nilai uang sungguhan", 10, Color.argb(220,255,255,255), false));
+        LinearLayout walletActions = new LinearLayout(this);
+        walletActions.setPadding(0, dp(15), 0, 0);
+        TextView top = button("＋  Top Up", Color.WHITE, deepPurple);
+        TextView transfer = button("⇄  Transfer", Color.argb(55,255,255,255), Color.WHITE);
+        LinearLayout.LayoutParams actionP = new LinearLayout.LayoutParams(0, dp(43), 1);
+        actionP.rightMargin = dp(6);
+        walletActions.addView(top, actionP);
+        LinearLayout.LayoutParams actionP2 = new LinearLayout.LayoutParams(0, dp(43), 1);
+        actionP2.leftMargin = dp(6);
+        walletActions.addView(transfer, actionP2);
+        wallet.addView(walletActions);
+        top.setOnClickListener(v -> topUpDemo());
+        transfer.setOnClickListener(v -> transferDemo());
+        body.addView(wallet);
+        gap(20);
+
+        section("Layanan");
+        String[][] services = {
+            {"＋","Top Up"},{"⇄","Transfer"},{"▦","QR Demo"},{"▣","Pulsa"},
+            {"◉","Paket Data"},{"ϟ","PLN"},{"◇","E-Wallet"},{"♧","Voucher"}
+        };
+        for (int r=0; r<2; r++) {
             LinearLayout row = new LinearLayout(this);
-            for (String name : pair) {
-                TextView m = button(name, Color.WHITE, deepPurple);
-                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(58), 1);
-                p.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(m, p);
-                m.setOnClickListener(v -> { if (name.contains("＋  Top Up")) topUpDemo(); else if (name.contains("Transfer")) transferDemo(); else if (name.contains("QR")) showPage("QR"); else note("Layanan ini hanya tampilan pratinjau dan belum aktif."); });
+            row.setGravity(Gravity.CENTER);
+            for (int c=0; c<4; c++) {
+                String[] item = services[r*4+c];
+                LinearLayout tile = new LinearLayout(this);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(Gravity.CENTER);
+                tile.setPadding(dp(3), dp(10), dp(3), dp(9));
+                tile.setBackground(shape(Color.WHITE, 16));
+                TextView ico = text(item[0], 23, purple, true);
+                ico.setGravity(Gravity.CENTER);
+                tile.addView(ico);
+                TextView caption = text(item[1], 10, ink, true);
+                caption.setGravity(Gravity.CENTER);
+                caption.setPadding(0, dp(5), 0, 0);
+                tile.addView(caption);
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, dp(82), 1);
+                tp.setMargins(dp(3), dp(3), dp(3), dp(3));
+                row.addView(tile, tp);
+                tile.setOnClickListener(v -> {
+                    if (item[1].equals("Top Up")) topUpDemo();
+                    else if (item[1].equals("Transfer")) transferDemo();
+                    else if (item[1].equals("QR Demo")) showPage("QR");
+                    else if (item[1].equals("Voucher")) showPage("Voucher");
+                    else note("Layanan " + item[1] + " hanya pratinjau.");
+                });
             }
             body.addView(row);
         }
-        gap(16);
-        LinearLayout promo = new LinearLayout(this); promo.setOrientation(LinearLayout.VERTICAL);
-        promo.setPadding(dp(16), dp(15), dp(16), dp(15)); promo.setBackground(shape(Color.rgb(235,225,255), 18));
-        promo.addView(text("PROMO LEVPAY", 11, purple, true));
-        promo.addView(text("Promo menarik akan hadir di sini.", 15, ink, true));
+        gap(17);
+        LinearLayout promo = new LinearLayout(this);
+        promo.setOrientation(LinearLayout.VERTICAL);
+        promo.setPadding(dp(16), dp(15), dp(16), dp(15));
+        promo.setBackground(shape(Color.rgb(235,225,255), 18));
+        promo.addView(text("PROMO LEVPAY", 10, purple, true));
+        promo.addView(text("Banyak kemudahan dalam satu aplikasi.", 15, ink, true));
+        promo.addView(text("Nantikan penawaran menarik di sini.", 11, muted, false));
         card(promo);
         section("Aktivitas Terbaru");
-        TextView empty = text(demoLog.isEmpty() ? "Belum ada transaksi simulasi." : demoLog.split("\\n")[0], 13, muted, false);
-        card(empty);
-    }
-    private void history() {
-        body.addView(text("Riwayat Transaksi", 21, ink, true));
-        body.addView(text("Pantau semua aktivitas akun LEVPAY.", 12, muted, false)); gap(15);
-        LinearLayout row = new LinearLayout(this);
-        for (String s : new String[]{"Semua", "Berhasil", "Gagal"}) {
-            TextView b = button(s, historyFilter.equals(s) ? deepPurple : Color.WHITE,
-                historyFilter.equals(s) ? Color.WHITE : deepPurple);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(44), 1);
-            p.setMargins(dp(3), 0, dp(3), 0); row.addView(b, p);
-            b.setOnClickListener(v -> { historyFilter=s; showPage("Riwayat"); });
-        }
-        body.addView(row); gap(14);
-        EditText search = new EditText(this); search.setSingleLine(true); search.setTextSize(13);
-        search.setHint("⌕  Cari transaksi"); search.setPadding(dp(14), 0, dp(14), 0);
-        search.setBackground(shape(Color.WHITE, 14)); body.addView(search, new LinearLayout.LayoutParams(-1, dp(50)));
-        gap(18);
-        TextView demoNote = text("MODE DEMO • Semua catatan transaksi hanya simulasi.", 11, purple, true); body.addView(demoNote); gap(8);
-        if (demoLog.isEmpty()) card(text("Belum ada transaksi simulasi.", 13, muted, false));
-        else {
-            for (String line : demoLog.split("\\n")) {
-                if (!line.trim().isEmpty()) card(text(line, 13, ink, false));
+        if (demoLog.isEmpty()) {
+            card(text("Belum ada transaksi. Coba Top Up simulasi untuk memulai.", 12, muted, false));
+        } else {
+            String[] lines = demoLog.split("\\n");
+            for (int i=0; i<Math.min(2, lines.length); i++) {
+                if (!lines[i].trim().isEmpty()) card(text("◉   " + lines[i], 12, ink, false));
             }
         }
     }
+
+    private void history() {
+        body.addView(text("Riwayat Transaksi", 21, ink, true));
+        body.addView(text("Semua aktivitas dompet LEVPAY kamu.", 12, muted, false));
+        gap(15);
+        LinearLayout filters = new LinearLayout(this);
+        String[] filtersList = {"Semua", "Berhasil", "Gagal"};
+        for (String item : filtersList) {
+            TextView b = pill(item, historyFilter.equals(item));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1);
+            p.setMargins(dp(3), 0, dp(3), 0);
+            filters.addView(b, p);
+            b.setOnClickListener(v -> { historyFilter=item; showPage("Riwayat"); });
+        }
+        body.addView(filters);
+        gap(12);
+        TextView demoNote = text("MODE DEMO  •  Catatan ini hanya simulasi", 10, purple, true);
+        demoNote.setPadding(dp(12), dp(10), dp(12), dp(10));
+        demoNote.setBackground(shape(Color.rgb(235,225,255), 12));
+        body.addView(demoNote);
+        gap(10);
+        if (demoLog.isEmpty()) {
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(LinearLayout.VERTICAL);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(dp(20), dp(35), dp(20), dp(35));
+            empty.setBackground(shape(Color.WHITE, 18));
+            empty.addView(text("▤", 42, purple, true));
+            TextView msg = text("Belum Ada Transaksi", 15, ink, true);
+            msg.setGravity(Gravity.CENTER);
+            empty.addView(msg);
+            TextView hint = text("Aktivitas Top Up dan transfer simulasi akan muncul di sini.", 11, muted, false);
+            hint.setGravity(Gravity.CENTER);
+            empty.addView(hint);
+            card(empty);
+        } else {
+            for (String line : demoLog.split("\\n")) {
+                if (line.trim().isEmpty()) continue;
+                if (historyFilter.equals("Berhasil") && !line.contains("Berhasil")) continue;
+                if (historyFilter.equals("Gagal")) continue;
+                LinearLayout entry = new LinearLayout(this);
+                entry.setGravity(Gravity.CENTER_VERTICAL);
+                TextView ico = text(line.startsWith("TOP") ? "＋" : "⇄", 22, purple, true);
+                ico.setGravity(Gravity.CENTER);
+                entry.addView(ico, new LinearLayout.LayoutParams(dp(42), dp(42)));
+                TextView detail = text(line, 12, ink, true);
+                detail.setPadding(dp(8), 0, 0, 0);
+                entry.addView(detail, new LinearLayout.LayoutParams(0, -2, 1));
+                card(entry);
+            }
+        }
+    }
+
     private void qr() {
         body.addView(text("QR Pembayaran", 21, ink, true));
-        body.addView(text("Pindai QR atau tampilkan QR akun.", 12, muted, false)); gap(16);
-        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setGravity(Gravity.CENTER); panel.setPadding(dp(20), dp(25), dp(20), dp(25));
+        body.addView(text("Fitur QR dalam mode pratinjau.", 12, muted, false));
+        gap(16);
+        LinearLayout panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setPadding(dp(18), dp(20), dp(18), dp(20));
         panel.setBackground(shape(Color.WHITE, 20));
-        TextView symbol = text("▦", 58, purple, true); symbol.setGravity(Gravity.CENTER); panel.addView(symbol);
-        TextView info = text("QR DEMO LEVPAY", 13, deepPurple, true);
-        info.setGravity(Gravity.CENTER); panel.addView(info);
-        TextView detail = text("Ini hanya contoh QR. Tidak dapat digunakan untuk pembayaran atau menerima uang sungguhan.", 12, muted, false);
-        detail.setGravity(Gravity.CENTER); detail.setPadding(0, dp(8), 0, 0); panel.addView(detail);
-        card(panel); gap(8);
-        TextView scan = button("PINDAI QR", deepPurple, Color.WHITE);
-        body.addView(scan, new LinearLayout.LayoutParams(-1, dp(50)));
-        scan.setOnClickListener(v -> note("Pemindai QR belum aktif dalam versi demo."));
-        gap(9);
-        TextView myQr = button("QR SAYA", Color.WHITE, deepPurple);
-        body.addView(myQr, new LinearLayout.LayoutParams(-1, dp(50)));
+        TextView qrTitle = text("QR DEMO LEVPAY", 14, deepPurple, true);
+        qrTitle.setGravity(Gravity.CENTER);
+        panel.addView(qrTitle);
+        TextView qrGraphic = text("▦ ▪ ▪ ▦\n▪ ▦ ▪ ▪\n▦ ▪ ▦ ▪\n▪ ▪ ▪ ▦", 27, ink, true);
+        qrGraphic.setGravity(Gravity.CENTER);
+        qrGraphic.setLineSpacing(dp(5), 1f);
+        qrGraphic.setPadding(dp(12), dp(14), dp(12), dp(14));
+        panel.addView(qrGraphic);
+        TextView disclaimer = text("QR contoh ini bukan QRIS dan tidak dapat menerima pembayaran sungguhan.", 11, muted, false);
+        disclaimer.setGravity(Gravity.CENTER);
+        panel.addView(disclaimer);
+        card(panel);
+        TextView scan = button("⌗  PINDAI QR", deepPurple, Color.WHITE);
+        body.addView(scan, new LinearLayout.LayoutParams(-1, dp(49)));
+        scan.setOnClickListener(v -> note("Pemindai QR belum aktif pada mode demo."));
+        gap(8);
+        TextView myQr = button("TAMPILKAN QR SAYA", Color.WHITE, deepPurple);
+        body.addView(myQr, new LinearLayout.LayoutParams(-1, dp(49)));
         myQr.setOnClickListener(v -> note("QR akun demo belum dapat menerima pembayaran."));
     }
+
     private void voucher() {
         body.addView(text("Voucher Saya", 21, ink, true));
-        body.addView(text("Simpan dan gunakan promo LEVPAY.", 12, muted, false)); gap(15);
+        body.addView(text("Kumpulan promo dan penawaran LEVPAY.", 12, muted, false));
+        gap(15);
         LinearLayout row = new LinearLayout(this);
-        for (String s : new String[]{"Semua", "Aktif", "Kedaluwarsa"}) {
-            TextView b = button(s, voucherFilter.equals(s) ? deepPurple : Color.WHITE,
-                voucherFilter.equals(s) ? Color.WHITE : deepPurple);
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(44), 1);
-            p.setMargins(dp(2), 0, dp(2), 0); row.addView(b, p);
-            b.setOnClickListener(v -> { voucherFilter=s; showPage("Voucher"); });
+        for (String item : new String[]{"Semua", "Aktif", "Kedaluwarsa"}) {
+            TextView b = pill(item, voucherFilter.equals(item));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(42), 1);
+            p.setMargins(dp(2), 0, dp(2), 0);
+            row.addView(b, p);
+            b.setOnClickListener(v -> { voucherFilter=item; showPage("Voucher"); });
         }
-        body.addView(row); gap(22);
-        TextView empty = text("Belum ada voucher " + (voucherFilter.equals("Semua") ? "" : voucherFilter.toLowerCase()) + ".\nCek kembali nanti untuk melihat promo terbaru.", 13, muted, false);
+        body.addView(row);
+        gap(15);
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setTextSize(13);
+        search.setHint("⌕  Cari voucher");
+        search.setPadding(dp(14), 0, dp(14), 0);
+        search.setBackground(shape(Color.WHITE, 14));
+        body.addView(search, new LinearLayout.LayoutParams(-1, dp(48)));
+        gap(18);
+        LinearLayout empty = new LinearLayout(this);
+        empty.setOrientation(LinearLayout.VERTICAL);
+        empty.setGravity(Gravity.CENTER);
+        empty.setPadding(dp(20), dp(28), dp(20), dp(28));
+        empty.setBackground(shape(Color.WHITE, 18));
+        TextView symbol = text("◇", 46, purple, true);
+        symbol.setGravity(Gravity.CENTER);
+        empty.addView(symbol);
+        TextView title = text("Belum Ada Voucher", 16, ink, true);
+        title.setGravity(Gravity.CENTER);
+        empty.addView(title);
+        TextView hint = text("Cek kembali nanti untuk melihat voucher dan promo terbaru.", 11, muted, false);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(6), 0, 0);
+        empty.addView(hint);
         card(empty);
         TextView promo = button("LIHAT PROMO LAINNYA", deepPurple, Color.WHITE);
-        body.addView(promo, new LinearLayout.LayoutParams(-1, dp(50)));
+        body.addView(promo, new LinearLayout.LayoutParams(-1, dp(49)));
         promo.setOnClickListener(v -> note("Promo akan tersedia setelah layanan diluncurkan."));
     }
+
     private void security() {
         body.addView(text("Keamanan Akun", 21, ink, true));
         body.addView(text("Pengaturan keamanan LEVPAY", 12, muted, false));
@@ -459,12 +643,53 @@ public class MainActivity extends Activity {
 
     private void profile() {
         body.addView(text("Profil & Pengaturan", 21, ink, true));
-        body.addView(text("Kelola informasi dan keamanan akun.", 12, muted, false)); gap(16);
-        LinearLayout account = new LinearLayout(this); account.setOrientation(LinearLayout.VERTICAL);
-        account.setPadding(dp(16), dp(16), dp(16), dp(16)); account.setBackground(shape(Color.WHITE, 18));
-        account.addView(text("👤  Pengguna LEVPAY", 16, ink, true));
-        account.addView(text("Akun belum terhubung", 12, muted, false)); card(account);
+        body.addView(text("Atur informasi dan preferensi aplikasi.", 12, muted, false));
+        gap(15);
+        LinearLayout account = new LinearLayout(this);
+        account.setGravity(Gravity.CENTER_VERTICAL);
+        account.setPadding(dp(15), dp(15), dp(15), dp(15));
+        account.setBackground(shape(Color.WHITE, 18));
+        TextView avatar = text("L", 24, Color.WHITE, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(shape(deepPurple, 40));
+        account.addView(avatar, new LinearLayout.LayoutParams(dp(50), dp(50)));
+        LinearLayout accountInfo = new LinearLayout(this);
+        accountInfo.setOrientation(LinearLayout.VERTICAL);
+        accountInfo.setPadding(dp(12), 0, 0, 0);
+        accountInfo.addView(text("Pengguna LEVPAY", 15, ink, true));
+        accountInfo.addView(text("Akun mode demo", 11, muted, false));
+        account.addView(accountInfo, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView arrow = text("›", 25, purple, true);
+        account.addView(arrow);
+        card(account);
+        section("Pengaturan Akun");
         String[] items = {"Edit Profil", "Keamanan & PIN", "Pengaturan Notifikasi", "Bahasa", "Pusat Bantuan", "Tentang LEVPAY", "Keluar"};
+        String[] icons = {"♙", "▣", "♧", "文", "?", "ⓘ", "↪"};
+        for (int i=0; i<items.length; i++) {
+            final String itemName = items[i];
+            LinearLayout item = new LinearLayout(this);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(13), dp(12), dp(13), dp(12));
+            item.setBackground(shape(Color.WHITE, 15));
+            TextView ico = text(icons[i], 20, purple, true);
+            ico.setGravity(Gravity.CENTER);
+            item.addView(ico, new LinearLayout.LayoutParams(dp(35), dp(35)));
+            TextView label = text(itemName, 13, ink, true);
+            label.setPadding(dp(8), 0, 0, 0);
+            item.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+            item.addView(text("›", 23, muted, false));
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, -2);
+            ip.bottomMargin = dp(8);
+            body.addView(item, ip);
+            item.setOnClickListener(v -> {
+                if (itemName.equals("Keamanan & PIN")) showPage("Keamanan & PIN");
+                else if (itemName.equals("Keluar")) showAuth(false);
+                else note(itemName + " belum tersedia di versi demo.");
+            });
+        }
+    }
+
+};
         for (String s : items) {
             TextView item = text(s + "                                      ›", 14, ink, true);
             card(item);
