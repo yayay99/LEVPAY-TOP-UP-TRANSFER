@@ -57,7 +57,13 @@ public class MainActivity extends Activity {
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         navShell = new FrameLayout(this);
-        navShell.setBackground(shape(Color.argb(238, 255, 255, 255), 28));
+        GradientDrawable glassBackground = new GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.argb(246, 255, 255, 255), Color.argb(226, 242, 235, 255)}
+        );
+        glassBackground.setCornerRadius(dp(28));
+        glassBackground.setStroke(dp(1), Color.argb(220, 255, 255, 255));
+        navShell.setBackground(glassBackground);
         navShell.setElevation(dp(14));
         navShell.setClipChildren(false);
         navShell.setClipToPadding(false);
