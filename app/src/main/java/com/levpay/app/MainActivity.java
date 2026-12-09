@@ -370,7 +370,7 @@ public class MainActivity extends Activity {
             .setPositiveButton("Simulasikan", (d, w) -> {
                 String id = recipient.getText().toString().trim();
                 try {
-                    long n = Long.parseLong(amount.getText().toString().trim());
+                    long n = parseNominal(amount);
                     if (id.isEmpty() || n < 1000) { note("Isi ID demo dan nominal minimal Rp1.000."); return; }
                     if (n > demoBalance) { note("Saldo simulasi tidak cukup."); return; }
                     demoBalance -= n; saveDemo("TRANSFER DEMO ke "+id+"  -"+rupiah(n)+"  •  Berhasil (simulasi)");
