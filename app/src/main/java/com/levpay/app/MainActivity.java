@@ -256,7 +256,11 @@ public class MainActivity extends Activity {
         }
         navShell.post(() -> {
             float target = navShell.getWidth() * (selectedIndex + 0.5f) / 5f - dp(24);
-            navIndicator.setTranslationX(target);
+            ObjectAnimator slide = ObjectAnimator.ofFloat(navIndicator, "translationX",
+                navIndicator.getTranslationX(), target);
+            slide.setDuration(320);
+            slide.setInterpolator(new DecelerateInterpolator());
+            slide.start();
         });
         navShell.setOnTouchListener((v, event) -> false);
     }
