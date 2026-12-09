@@ -284,9 +284,10 @@ public class MainActivity extends Activity {
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
             item.setBackgroundColor(Color.TRANSPARENT);
-            TextView ico = text(icons[i], 23, tab.equals(page) ? deepPurple : Color.rgb(145, 137, 158), true);
+            boolean isSelected = tab.equals(page.equals("Keamanan & PIN") ? "Profil" : page);
+            TextView ico = text(icons[i], 23, isSelected ? deepPurple : Color.rgb(145, 137, 158), true);
             ico.setGravity(Gravity.CENTER);
-            TextView label = text(tab, 10, tab.equals(page) ? deepPurple : Color.rgb(145, 137, 158), tab.equals(page));
+            TextView label = text(tab, 10, isSelected ? deepPurple : Color.rgb(145, 137, 158), isSelected);
             label.setGravity(Gravity.CENTER);
             item.addView(ico);
             item.addView(label);
