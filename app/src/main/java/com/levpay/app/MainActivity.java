@@ -387,9 +387,9 @@ public class MainActivity extends Activity {
                     if (n > demoBalance) { note("Saldo simulasi tidak cukup."); return; }
                     demoBalance -= n;
                     String txId = "LPY-" + System.currentTimeMillis();
-                    saveDemo("TRANSFER DEMO ke "+id+"  -"+rupiah(n)+"  •  Berhasil (simulasi) • ID: "+txId);
+                    saveDemo("TRANSFER DEMO  •  PENERIMA: "+id+"  •  -"+rupiah(n)+"  •  Berhasil • ID: "+txId);
                     showPage("Home");
-                    showReceipt("TRANSFER", n, "Penerima: "+id, txId);
+                    showReceipt("TRANSFER", n, "PENERIMA: "+id, txId);
                 } catch (Exception ex) { note("Nominal tidak valid."); }
             }).show();
     }
@@ -397,9 +397,9 @@ public class MainActivity extends Activity {
     private void showReceipt(String type, long amount, String detail, String txId) {
         String date = new SimpleDateFormat("dd MMMM yyyy, HH:mm", new Locale("id", "ID")).format(new Date());
         String shareText = "BUKTI TRANSAKSI LEVPAY • MODE DEMO\n"
-            + "Status: BERHASIL (SIMULASI)\nJenis: " + type + "\nNominal: " + rupiah(amount)
+            + "Status: BERHASIL • DEMO\nJenis: " + type + "\nNominal: " + rupiah(amount)
             + "\n" + detail + "\nID Transaksi: " + txId + "\nTanggal: " + date
-            + "\n\nBukti ini hanya untuk simulasi dan bukan bukti pembayaran uang sungguhan.";
+            + "\n\nDEMO • Tidak ada uang sungguhan yang dikirim atau diterima.";
 
         LinearLayout receipt = new LinearLayout(this);
         receipt.setOrientation(LinearLayout.VERTICAL);
@@ -423,7 +423,7 @@ public class MainActivity extends Activity {
         receipt.addView(receiptLine("Detail", detail));
         receipt.addView(receiptLine("ID transaksi", txId));
         receipt.addView(receiptLine("Tanggal", date));
-        TextView disclaimer = text("HANYA SIMULASI • Tidak ada uang sungguhan yang dikirim atau diterima.", 10, muted, false);
+        TextView disclaimer = text("DEMO • Tidak ada uang sungguhan yang dikirim atau diterima.", 10, muted, false);
         disclaimer.setGravity(Gravity.CENTER);
         disclaimer.setPadding(0, dp(18), 0, 0);
         receipt.addView(disclaimer);
@@ -637,7 +637,7 @@ public class MainActivity extends Activity {
         }
         body.addView(filters);
         gap(12);
-        TextView demoNote = text("MODE DEMO  •  Catatan ini hanya simulasi", 10, purple, true);
+        TextView demoNote = text("MODE DEMO  •  Riwayat transaksi demo", 10, purple, true);
         demoNote.setPadding(dp(12), dp(10), dp(12), dp(10));
         demoNote.setBackground(shape(Color.rgb(235,225,255), 12));
         body.addView(demoNote);
@@ -652,7 +652,7 @@ public class MainActivity extends Activity {
             TextView msg = text("Belum Ada Transaksi", 15, ink, true);
             msg.setGravity(Gravity.CENTER);
             empty.addView(msg);
-            TextView hint = text("Aktivitas Top Up dan transfer simulasi akan muncul di sini.", 11, muted, false);
+            TextView hint = text("Aktivitas Top Up dan Transfer akan muncul di sini.", 11, muted, false);
             hint.setGravity(Gravity.CENTER);
             empty.addView(hint);
             card(empty);
