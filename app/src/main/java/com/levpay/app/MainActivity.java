@@ -1,6 +1,7 @@
 package com.levpay.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -8,6 +9,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.content.SharedPreferences;
+import java.text.NumberFormat;
+import java.util.Locale;
 import android.widget.FrameLayout;
 import android.animation.ObjectAnimator;
 import android.animation.DecelerateInterpolator;
@@ -36,6 +40,9 @@ public class MainActivity extends Activity {
     private FirebaseAuth firebaseAuth;
     private String authMode = "Email";
     private String verificationId;
+    private SharedPreferences demoPrefs;
+    private long demoBalance;
+    private String demoLog;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -45,6 +52,9 @@ public class MainActivity extends Activity {
             View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         );
         firebaseAuth = FirebaseAuth.getInstance();
+        demoPrefs = getSharedPreferences("levpay_demo_wallet", MODE_PRIVATE);
+        demoBalance = demoPrefs.getLong("balance", 500000L);
+        demoLog = demoPrefs.getString("log", "");
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(pale);
@@ -270,6 +280,53 @@ public class MainActivity extends Activity {
         });
         navShell.setOnTouchListener((v, event) -> false);
     }
+
+    private String rupiah(long value) {
+        return NumberFormat.getCurrencyInstance(new Locale("id", "ID")).format(value).replace(",00", "");
+    }
+    private void saveDemo(String entry) {
+        demoLog = entry + (demoLog.isEmpty() ? "" : "\\n" + demoLog);
+        demoPrefs.edit().putLong("balance", demoBalance).putString("log", demoLog).apply();
+    }
+    private EditText demoInput(String hint, int type) {
+        EditText e = new EditText(this); e.setSingleLine(true); e.setTextSize(15);
+        e.setHint(hint); e.setInputType(type); e.setPadding(dp(12), 0, dp(12), 0);
+        e.setBackground(shape(Color.WHITE, 12)); return e;
+    }
+    private void topUpDemo() {
+        EditText amount = demoInput("Nominal contoh (mis. 50000)", InputType.TYPE_CLASS_NUMBER);
+        new AlertDialog.Builder(this).setTitle("Top Up Simulasi")
+            .setMessage("Saldo contoh akan bertambah. Tidak ada uang sungguhan yang masuk.")
+            .setView(amount).setNegativeButton("Batal", null)
+            .setPositiveButton("Tambah saldo", (d, w) -> {
+                try {
+                    long n = Long.parseLong(amount.getText().toString().trim());
+                    if (n < 1000 || n > 10000000) { note("Masukkan nominal Rp1.000 sampai Rp10.000.000."); return; }
+                    demoBalance += n; saveDemo("TOP UP DEMO  +"+rupiah(n)+"  •  Berhasil");
+                    showPage("Home"); note("Saldo simulasi berhasil ditambah.");
+                } catch (Exception ex) { note("Nominal tidak valid."); }
+            }).show();
+    }
+    private void transferDemo() {
+        LinearLayout fields = new LinearLayout(this); fields.setOrientation(LinearLayout.VERTICAL);
+        EditText recipient = demoInput("ID penerima LEVPAY demo", InputType.TYPE_CLASS_TEXT);
+        EditText amount = demoInput("Nominal contoh", InputType.TYPE_CLASS_NUMBER);
+        fields.addView(recipient); fields.addView(amount);
+        new AlertDialog.Builder(this).setTitle("Transfer Internal • Demo")
+            .setMessage("Simulasi saja. Tidak mengirim uang ke bank, e-wallet, atau aplikasi lain.")
+            .setView(fields).setNegativeButton("Batal", null)
+            .setPositiveButton("Simulasikan", (d, w) -> {
+                String id = recipient.getText().toString().trim();
+                try {
+                    long n = Long.parseLong(amount.getText().toString().trim());
+                    if (id.isEmpty() || n < 1000) { note("Isi ID demo dan nominal minimal Rp1.000."); return; }
+                    if (n > demoBalance) { note("Saldo simulasi tidak cukup."); return; }
+                    demoBalance -= n; saveDemo("TRANSFER DEMO ke "+id+"  -"+rupiah(n)+"  •  Berhasil (simulasi)");
+                    showPage("Home"); note("Transfer simulasi dicatat. Penerima tidak menerima uang sungguhan.");
+                } catch (Exception ex) { note("Nominal tidak valid."); }
+            }).show();
+    }
+
     private void section(String title) {
         TextView t = text(title, 17, ink, true); body.addView(t); gap(10);
     }
@@ -280,20 +337,21 @@ public class MainActivity extends Activity {
         LinearLayout balance = new LinearLayout(this); balance.setOrientation(LinearLayout.VERTICAL);
         balance.setPadding(dp(18), dp(18), dp(18), dp(18));
         balance.setBackground(shape(deepPurple, 20));
-        balance.addView(text("TOTAL SALDO", 11, Color.WHITE, true));
-        TextView amount = text("Rp ••••••••", 25, Color.WHITE, true);
+        balance.addView(text("MODE DEMO • UANG SIMULASI", 10, Color.rgb(255,225,150), true));
+        balance.addView(text("TOTAL SALDO SIMULASI", 11, Color.WHITE, true));
+        TextView amount = text(rupiah(demoBalance), 25, Color.WHITE, true);
         amount.setPadding(0, dp(9), 0, dp(5)); balance.addView(amount);
-        balance.addView(text("Saldo ditampilkan setelah akun terhubung dan diverifikasi.", 11, Color.WHITE, false));
+        balance.addView(text("Saldo contoh untuk latihan. Tidak memiliki nilai uang.", 11, Color.WHITE, false));
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); body.addView(balance, bp);
         gap(18); section("Menu Utama");
-        String[][] menus = {{"＋  Top Up", "⇄  Transfer"}, {"↓  Tarik Tunai", "▦  QRIS"}, {"▣  Pulsa", "◉  Paket Data"}, {"ϟ  PLN", "◈  E-Wallet"}, {"🎮  Top Up Game", "•••  Lainnya"}};
+        String[][] menus = {{"＋  Top Up", "⇄  Transfer"}, {"↓  Tarik Tunai", "▦  QR Demo"}, {"▣  Pulsa", "◉  Paket Data"}, {"ϟ  PLN", "◈  E-Wallet"}, {"🎮  Top Up Game", "•••  Lainnya"}};
         for (String[] pair : menus) {
             LinearLayout row = new LinearLayout(this);
             for (String name : pair) {
                 TextView m = button(name, Color.WHITE, deepPurple);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(58), 1);
                 p.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(m, p);
-                m.setOnClickListener(v -> note(name.replace("＋  ","") + " belum aktif di versi awal."));
+                m.setOnClickListener(v -> { if (name.contains("Top Up")) topUpDemo(); else if (name.contains("Transfer")) transferDemo(); else if (name.contains("QR")) showPage("QR"); else note("Layanan ini hanya tampilan pratinjau dan belum aktif."); });
             }
             body.addView(row);
         }
@@ -304,7 +362,7 @@ public class MainActivity extends Activity {
         promo.addView(text("Promo menarik akan hadir di sini.", 15, ink, true));
         card(promo);
         section("Aktivitas Terbaru");
-        TextView empty = text("Belum ada transaksi. Aktivitas kamu akan muncul di sini.", 13, muted, false);
+        TextView empty = text(demoLog.isEmpty() ? "Belum ada transaksi simulasi." : demoLog.split("\\n")[0], 13, muted, false);
         card(empty);
     }
     private void history() {
@@ -333,18 +391,18 @@ public class MainActivity extends Activity {
         panel.setGravity(Gravity.CENTER); panel.setPadding(dp(20), dp(25), dp(20), dp(25));
         panel.setBackground(shape(Color.WHITE, 20));
         TextView symbol = text("▦", 58, purple, true); symbol.setGravity(Gravity.CENTER); panel.addView(symbol);
-        TextView info = text("QRIS BELUM TERHUBUNG", 13, deepPurple, true);
+        TextView info = text("QR DEMO LEVPAY", 13, deepPurple, true);
         info.setGravity(Gravity.CENTER); panel.addView(info);
-        TextView detail = text("Fitur QRIS akan aktif setelah integrasi dengan penyedia QRIS resmi.", 12, muted, false);
+        TextView detail = text("Ini hanya contoh QR. Tidak dapat digunakan untuk pembayaran atau menerima uang sungguhan.", 12, muted, false);
         detail.setGravity(Gravity.CENTER); detail.setPadding(0, dp(8), 0, 0); panel.addView(detail);
         card(panel); gap(8);
         TextView scan = button("PINDAI QR", deepPurple, Color.WHITE);
         body.addView(scan, new LinearLayout.LayoutParams(-1, dp(50)));
-        scan.setOnClickListener(v -> note("Pemindaian QR belum tersedia pada versi awal."));
+        scan.setOnClickListener(v -> note("Pemindai QR belum aktif dalam versi demo."));
         gap(9);
         TextView myQr = button("QR SAYA", Color.WHITE, deepPurple);
         body.addView(myQr, new LinearLayout.LayoutParams(-1, dp(50)));
-        myQr.setOnClickListener(v -> note("QR pembayaran pribadi menunggu penerbitan resmi."));
+        myQr.setOnClickListener(v -> note("QR akun demo belum dapat menerima pembayaran."));
     }
     private void voucher() {
         body.addView(text("Voucher Saya", 21, ink, true));
