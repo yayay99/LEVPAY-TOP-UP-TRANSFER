@@ -238,7 +238,7 @@ public class MainActivity extends Activity {
         else profile();
         String[] tabs = {"Home", "Riwayat", "QR", "Voucher", "Profil"};
         String[] icons = {"⌂", "▤", "▦", "◇", "●"};
-        final int selectedIndex = java.util.Arrays.asList(tabs).indexOf(page);
+        final int selectedIndex = java.util.Arrays.asList(tabs).indexOf(page.equals("Keamanan & PIN") ? "Profil" : page);
         for (int i=0; i<tabs.length; i++) {
             final String tab = tabs[i];
             LinearLayout item = new LinearLayout(this);
