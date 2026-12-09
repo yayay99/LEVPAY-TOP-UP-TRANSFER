@@ -3,6 +3,7 @@
     <application
         android:allowBackup="false"
         android:label="LEVPAY TOP UP &amp; TRANSFER"
+        android:icon="@drawable/ic_levpay"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
