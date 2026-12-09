@@ -16,6 +16,8 @@ import android.widget.FrameLayout;
 import android.animation.ObjectAnimator;
 import android.view.animation.DecelerateInterpolator;
 import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.Editable;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.PhoneAuthOptions;
@@ -315,7 +317,33 @@ public class MainActivity extends Activity {
     private EditText demoInput(String hint, int type) {
         EditText e = new EditText(this); e.setSingleLine(true); e.setTextSize(15);
         e.setHint(hint); e.setInputType(type); e.setPadding(dp(12), 0, dp(12), 0);
-        e.setBackground(shape(Color.WHITE, 12)); return e;
+        e.setBackground(shape(Color.WHITE, 12));
+        if (type == InputType.TYPE_CLASS_NUMBER) {
+            e.addTextChangedListener(new TextWatcher() {
+                private boolean editing;
+                @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable editable) {
+                    if (editing) return;
+                    editing = true;
+                    String digits = editable.toString().replace(".", "").replaceAll("[^0-9]", "");
+                    String formatted;
+                    try {
+                        if (digits.isEmpty()) formatted = "";
+                        else formatted = NumberFormat.getIntegerInstance(new Locale("id", "ID")).format(Long.parseLong(digits));
+                    } catch (Exception ex) { formatted = digits; }
+                    e.setText(formatted);
+                    e.setSelection(formatted.length());
+                    editing = false;
+                }
+            });
+        }
+        return e;
+    }
+    private long parseNominal(EditText field) {
+        String digits = field.getText().toString().replace(".", "").replaceAll("[^0-9]", "");
+        if (digits.isEmpty()) throw new NumberFormatException("Nominal kosong");
+        return Long.parseLong(digits);
     }
     private void topUpDemo() {
         EditText amount = demoInput("Nominal contoh (mis. 50000)", InputType.TYPE_CLASS_NUMBER);
@@ -324,7 +352,7 @@ public class MainActivity extends Activity {
             .setView(amount).setNegativeButton("Batal", null)
             .setPositiveButton("Tambah saldo", (d, w) -> {
                 try {
-                    long n = Long.parseLong(amount.getText().toString().trim());
+                    long n = parseNominal(amount);
                     if (n < 1000 || n > 10000000) { note("Masukkan nominal Rp1.000 sampai Rp10.000.000."); return; }
                     demoBalance += n; saveDemo("TOP UP DEMO  +"+rupiah(n)+"  •  Berhasil");
                     showPage("Home"); note("Saldo simulasi berhasil ditambah.");
