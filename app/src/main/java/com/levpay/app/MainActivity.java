@@ -285,7 +285,7 @@ public class MainActivity extends Activity {
         return NumberFormat.getCurrencyInstance(new Locale("id", "ID")).format(value).replace(",00", "");
     }
     private void saveDemo(String entry) {
-        demoLog = entry + (demoLog.isEmpty() ? "" : "\\n" + demoLog);
+        demoLog = entry + (demoLog.isEmpty() ? "" : "\n" + demoLog);
         demoPrefs.edit().putLong("balance", demoBalance).putString("log", demoLog).apply();
     }
     private EditText demoInput(String hint, int type) {
@@ -381,8 +381,13 @@ public class MainActivity extends Activity {
         search.setHint("⌕  Cari transaksi"); search.setPadding(dp(14), 0, dp(14), 0);
         search.setBackground(shape(Color.WHITE, 14)); body.addView(search, new LinearLayout.LayoutParams(-1, dp(50)));
         gap(18);
-        TextView empty = text("Belum ada transaksi " + (historyFilter.equals("Semua") ? "" : historyFilter.toLowerCase()) + ".\nRiwayat akan muncul setelah transaksi tersedia.", 13, muted, false);
-        card(empty);
+        TextView demoNote = text("MODE DEMO • Semua catatan transaksi hanya simulasi.", 11, purple, true); body.addView(demoNote); gap(8);
+        if (demoLog.isEmpty()) card(text("Belum ada transaksi simulasi.", 13, muted, false));
+        else {
+            for (String line : demoLog.split("\\n")) {
+                if (!line.trim().isEmpty()) card(text(line, 13, ink, false));
+            }
+        }
     }
     private void qr() {
         body.addView(text("QR Pembayaran", 21, ink, true));
