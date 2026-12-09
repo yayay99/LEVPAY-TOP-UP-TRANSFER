@@ -8,6 +8,9 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.*;
+import android.widget.FrameLayout;
+import android.animation.ObjectAnimator;
+import android.animation.DecelerateInterpolator;
 import android.text.InputType;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -24,6 +27,8 @@ public class MainActivity extends Activity {
     private final int ink = Color.rgb(42, 31, 62);
     private final int muted = Color.rgb(126, 116, 143);
     private LinearLayout root, body, nav;
+    private FrameLayout navShell;
+    private View navIndicator;
     private String current = "Home";
     private String historyFilter = "Semua";
     private String voucherFilter = "Semua";
@@ -51,16 +56,30 @@ public class MainActivity extends Activity {
         scroll.setFillViewport(true);
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+        navShell = new FrameLayout(this);
+        navShell.setBackground(shape(Color.argb(238, 255, 255, 255), 28));
+        navShell.setElevation(dp(14));
+        navShell.setClipChildren(false);
+        navShell.setClipToPadding(false);
+        navIndicator = new View(this);
+        navIndicator.setBackground(shape(Color.rgb(232, 220, 255), 50));
+        navIndicator.setElevation(dp(2));
+        FrameLayout.LayoutParams indicatorParams = new FrameLayout.LayoutParams(dp(48), dp(48), Gravity.TOP | Gravity.LEFT);
+        indicatorParams.topMargin = dp(12);
+        navShell.addView(navIndicator, indicatorParams);
         nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackground(shape(Color.WHITE, 24));
-        nav.setElevation(dp(10));
+        nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setBackgroundColor(Color.TRANSPARENT);
         nav.setPadding(dp(4), 0, dp(4), 0);
         nav.setClipChildren(false);
         nav.setClipToPadding(false);
+        navShell.addView(nav, new FrameLayout.LayoutParams(-1, -1));
         root.setClipChildren(false);
         root.setClipToPadding(false);
-        root.addView(nav, new LinearLayout.LayoutParams(-1, dp(78)));
+        LinearLayout.LayoutParams shellParams = new LinearLayout.LayoutParams(-1, dp(76));
+        shellParams.setMargins(dp(12), dp(4), dp(12), dp(10));
+        root.addView(navShell, shellParams);
         showAuth(false);
     }
 
@@ -104,7 +123,7 @@ public class MainActivity extends Activity {
     // Login email dan nomor HP menggunakan Firebase Authentication.
     private void showAuth(boolean register) {
         body.removeAllViews();
-        nav.setVisibility(View.GONE);
+        navShell.setVisibility(View.GONE);
         body.setPadding(dp(22), dp(34), dp(22), dp(22));
         body.addView(text("LEVPAY", 30, deepPurple, true));
         body.addView(text("TOP UP & TRANSFER", 11, purple, true));
@@ -203,7 +222,7 @@ public class MainActivity extends Activity {
     }
 
     private void showPage(String page) {
-        current = page; body.removeAllViews(); nav.removeAllViews(); nav.setVisibility(View.VISIBLE);
+        current = page; body.removeAllViews(); nav.removeAllViews(); navShell.setVisibility(View.VISIBLE);
         body.setPadding(dp(18), dp(18), dp(18), dp(16));
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
@@ -219,35 +238,27 @@ public class MainActivity extends Activity {
         else profile();
         String[] tabs = {"Home", "Riwayat", "QR", "Voucher", "Profil"};
         String[] icons = {"⌂", "▤", "▦", "◇", "●"};
+        final int selectedIndex = java.util.Arrays.asList(tabs).indexOf(page);
         for (int i=0; i<tabs.length; i++) {
             final String tab = tabs[i];
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            if (tab.equals("QR")) {
-                item.setBackground(shape(deepPurple, 50));
-                item.setElevation(dp(8));
-                TextView qrIcon = text("▦", 27, Color.WHITE, true);
-                qrIcon.setGravity(Gravity.CENTER);
-                TextView qrLabel = text("QR", 13, Color.WHITE, true);
-                qrLabel.setGravity(Gravity.CENTER);
-                item.addView(qrIcon);
-                item.addView(qrLabel);
-                LinearLayout.LayoutParams qp = new LinearLayout.LayoutParams(0, dp(72), 1);
-                qp.setMargins(dp(3), -dp(13), dp(3), 0);
-                nav.addView(item, qp);
-            } else {
-                int tint = tab.equals(page) ? purple : Color.rgb(145, 145, 153);
-                TextView ico = text(icons[i], 25, tint, true);
-                ico.setGravity(Gravity.CENTER);
-                TextView label = text(tab, 11, tint, tab.equals(page));
-                label.setGravity(Gravity.CENTER);
-                item.addView(ico);
-                item.addView(label);
-                nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
-            }
+            item.setBackgroundColor(Color.TRANSPARENT);
+            TextView ico = text(icons[i], 23, tab.equals(page) ? deepPurple : Color.rgb(145, 137, 158), true);
+            ico.setGravity(Gravity.CENTER);
+            TextView label = text(tab, 10, tab.equals(page) ? deepPurple : Color.rgb(145, 137, 158), tab.equals(page));
+            label.setGravity(Gravity.CENTER);
+            item.addView(ico);
+            item.addView(label);
+            nav.addView(item, new LinearLayout.LayoutParams(0, -1, 1));
             item.setOnClickListener(v -> showPage(tab));
         }
+        navShell.post(() -> {
+            float target = navShell.getWidth() * (selectedIndex + 0.5f) / 5f - dp(24);
+            navIndicator.setTranslationX(target);
+        });
+        navShell.setOnTouchListener((v, event) -> false);
     }
     private void section(String title) {
         TextView t = text(title, 17, ink, true); body.addView(t); gap(10);
