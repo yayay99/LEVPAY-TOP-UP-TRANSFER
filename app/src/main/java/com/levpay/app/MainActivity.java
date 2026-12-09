@@ -1,6 +1,15 @@
 package com.levpay.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.content.ContentValues;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.Build;
+import android.provider.MediaStore;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 import android.app.AlertDialog;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -354,8 +363,11 @@ public class MainActivity extends Activity {
                 try {
                     long n = parseNominal(amount);
                     if (n < 1000 || n > 10000000) { note("Masukkan nominal Rp1.000 sampai Rp10.000.000."); return; }
-                    demoBalance += n; saveDemo("TOP UP DEMO  +"+rupiah(n)+"  •  Berhasil");
-                    showPage("Home"); note("Saldo simulasi berhasil ditambah.");
+                    demoBalance += n;
+                    String txId = "LPY-" + System.currentTimeMillis();
+                    saveDemo("TOP UP DEMO  +"+rupiah(n)+"  •  Berhasil • ID: "+txId);
+                    showPage("Home");
+                    showReceipt("TOP UP", n, "Saldo LEVPAY Demo", txId);
                 } catch (Exception ex) { note("Nominal tidak valid."); }
             }).show();
     }
@@ -373,10 +385,115 @@ public class MainActivity extends Activity {
                     long n = parseNominal(amount);
                     if (id.isEmpty() || n < 1000) { note("Isi ID demo dan nominal minimal Rp1.000."); return; }
                     if (n > demoBalance) { note("Saldo simulasi tidak cukup."); return; }
-                    demoBalance -= n; saveDemo("TRANSFER DEMO ke "+id+"  -"+rupiah(n)+"  •  Berhasil (simulasi)");
-                    showPage("Home"); note("Transfer simulasi dicatat. Penerima tidak menerima uang sungguhan.");
+                    demoBalance -= n;
+                    String txId = "LPY-" + System.currentTimeMillis();
+                    saveDemo("TRANSFER DEMO ke "+id+"  -"+rupiah(n)+"  •  Berhasil (simulasi) • ID: "+txId);
+                    showPage("Home");
+                    showReceipt("TRANSFER", n, "Penerima: "+id, txId);
                 } catch (Exception ex) { note("Nominal tidak valid."); }
             }).show();
+    }
+
+    private void showReceipt(String type, long amount, String detail, String txId) {
+        String date = new SimpleDateFormat("dd MMMM yyyy, HH:mm", new Locale("id", "ID")).format(new Date());
+        String shareText = "BUKTI TRANSAKSI LEVPAY • MODE DEMO\\n"
+            + "Status: BERHASIL (SIMULASI)\\nJenis: " + type + "\\nNominal: " + rupiah(amount)
+            + "\\n" + detail + "\\nID Transaksi: " + txId + "\\nTanggal: " + date
+            + "\\n\\nBukti ini hanya untuk simulasi dan bukan bukti pembayaran uang sungguhan.";
+
+        LinearLayout receipt = new LinearLayout(this);
+        receipt.setOrientation(LinearLayout.VERTICAL);
+        receipt.setPadding(dp(22), dp(20), dp(22), dp(20));
+        receipt.setBackground(shape(Color.WHITE, 20));
+        TextView brand = text("LEVPAY", 22, deepPurple, true);
+        brand.setGravity(Gravity.CENTER);
+        receipt.addView(brand);
+        TextView mode = text("BUKTI TRANSAKSI • MODE DEMO", 10, purple, true);
+        mode.setGravity(Gravity.CENTER);
+        mode.setPadding(0, dp(4), 0, dp(16));
+        receipt.addView(mode);
+        TextView status = text("✓  TRANSAKSI BERHASIL", 14, Color.rgb(25, 145, 82), true);
+        status.setGravity(Gravity.CENTER);
+        receipt.addView(status);
+        TextView nominal = text(rupiah(amount), 27, deepPurple, true);
+        nominal.setGravity(Gravity.CENTER);
+        nominal.setPadding(0, dp(12), 0, dp(16));
+        receipt.addView(nominal);
+        receipt.addView(receiptLine("Jenis transaksi", type));
+        receipt.addView(receiptLine("Detail", detail));
+        receipt.addView(receiptLine("ID transaksi", txId));
+        receipt.addView(receiptLine("Tanggal", date));
+        TextView disclaimer = text("HANYA SIMULASI • Tidak ada uang sungguhan yang dikirim atau diterima.", 10, muted, false);
+        disclaimer.setGravity(Gravity.CENTER);
+        disclaimer.setPadding(0, dp(18), 0, 0);
+        receipt.addView(disclaimer);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("Bukti Transaksi")
+            .setView(receipt)
+            .setNegativeButton("Tutup", null)
+            .setNeutralButton("Simpan PNG", (d, w) -> saveReceiptImage(receipt, txId))
+            .setPositiveButton("Bagikan", (d, w) -> {
+                Intent share = new Intent(Intent.ACTION_SEND);
+                share.setType("text/plain");
+                share.putExtra(Intent.EXTRA_TEXT, shareText);
+                startActivity(Intent.createChooser(share, "Bagikan bukti transaksi"));
+            }).create();
+        dialog.show();
+    }
+
+    private TextView receiptLine(String label, String value) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.VERTICAL);
+        line.setPadding(0, dp(7), 0, dp(7));
+        TextView key = text(label, 10, muted, false);
+        TextView val = text(value, 12, ink, true);
+        line.addView(key);
+        line.addView(val);
+        // Use a compact vertical row so receipt details remain readable on small screens.
+        TextView holder = new TextView(this);
+        holder.setVisibility(View.GONE);
+        return buildReceiptRow(label, value);
+    }
+
+    private TextView buildReceiptRow(String label, String value) {
+        TextView row = text(label + "\\n" + value, 12, ink, true);
+        row.setPadding(0, dp(7), 0, dp(7));
+        return row;
+    }
+
+    private void saveReceiptImage(View receipt, String txId) {
+        if (Build.VERSION.SDK_INT < 29) {
+            note("Simpan PNG otomatis memerlukan Android 10 atau lebih baru.");
+            return;
+        }
+        try {
+            int width = dp(320);
+            int height = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+            receipt.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), height);
+            receipt.layout(0, 0, width, receipt.getMeasuredHeight());
+            Bitmap bitmap = Bitmap.createBitmap(width, receipt.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
+            receipt.draw(new Canvas(bitmap));
+
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, "LEVPAY-" + txId + ".png");
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/LEVPAY");
+            values.put(MediaStore.Images.Media.IS_PENDING, 1);
+            android.net.Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IllegalStateException("Tidak dapat membuat file gambar");
+            try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+                if (output == null) throw new IllegalStateException("Tidak dapat membuka file gambar");
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, output);
+            }
+            ContentValues done = new ContentValues();
+            done.put(MediaStore.Images.Media.IS_PENDING, 0);
+            getContentResolver().update(uri, done, null, null);
+            bitmap.recycle();
+            note("Bukti PNG tersimpan di Galeri/Pictures/LEVPAY.");
+        } catch (Exception ex) {
+            note("Gagal menyimpan bukti PNG: " + ex.getLocalizedMessage());
+        }
     }
 
     private TextView logoMark() {
