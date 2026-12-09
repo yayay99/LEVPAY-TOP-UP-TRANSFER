@@ -14,7 +14,7 @@ import java.text.NumberFormat;
 import java.util.Locale;
 import android.widget.FrameLayout;
 import android.animation.ObjectAnimator;
-import android.animation.DecelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.text.InputType;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
