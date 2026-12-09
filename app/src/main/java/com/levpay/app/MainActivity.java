@@ -396,10 +396,10 @@ public class MainActivity extends Activity {
 
     private void showReceipt(String type, long amount, String detail, String txId) {
         String date = new SimpleDateFormat("dd MMMM yyyy, HH:mm", new Locale("id", "ID")).format(new Date());
-        String shareText = "BUKTI TRANSAKSI LEVPAY • MODE DEMO\\n"
-            + "Status: BERHASIL (SIMULASI)\\nJenis: " + type + "\\nNominal: " + rupiah(amount)
-            + "\\n" + detail + "\\nID Transaksi: " + txId + "\\nTanggal: " + date
-            + "\\n\\nBukti ini hanya untuk simulasi dan bukan bukti pembayaran uang sungguhan.";
+        String shareText = "BUKTI TRANSAKSI LEVPAY • MODE DEMO\n"
+            + "Status: BERHASIL (SIMULASI)\nJenis: " + type + "\nNominal: " + rupiah(amount)
+            + "\n" + detail + "\nID Transaksi: " + txId + "\nTanggal: " + date
+            + "\n\nBukti ini hanya untuk simulasi dan bukan bukti pembayaran uang sungguhan.";
 
         LinearLayout receipt = new LinearLayout(this);
         receipt.setOrientation(LinearLayout.VERTICAL);
@@ -443,20 +443,6 @@ public class MainActivity extends Activity {
     }
 
     private TextView receiptLine(String label, String value) {
-        LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.VERTICAL);
-        line.setPadding(0, dp(7), 0, dp(7));
-        TextView key = text(label, 10, muted, false);
-        TextView val = text(value, 12, ink, true);
-        line.addView(key);
-        line.addView(val);
-        // Use a compact vertical row so receipt details remain readable on small screens.
-        TextView holder = new TextView(this);
-        holder.setVisibility(View.GONE);
-        return buildReceiptRow(label, value);
-    }
-
-    private TextView buildReceiptRow(String label, String value) {
         TextView row = text(label + "\\n" + value, 12, ink, true);
         row.setPadding(0, dp(7), 0, dp(7));
         return row;
@@ -629,7 +615,7 @@ public class MainActivity extends Activity {
         if (demoLog.isEmpty()) {
             card(text("Belum ada transaksi. Coba Top Up simulasi untuk memulai.", 12, muted, false));
         } else {
-            String[] lines = demoLog.split("\\n");
+            String[] lines = demoLog.split("\n");
             for (int i=0; i<Math.min(2, lines.length); i++) {
                 if (!lines[i].trim().isEmpty()) card(text("◉   " + lines[i], 12, ink, false));
             }
@@ -671,7 +657,7 @@ public class MainActivity extends Activity {
             empty.addView(hint);
             card(empty);
         } else {
-            for (String line : demoLog.split("\\n")) {
+            for (String line : demoLog.split("\n")) {
                 if (line.trim().isEmpty()) continue;
                 if (historyFilter.equals("Berhasil") && !line.contains("Berhasil")) continue;
                 if (historyFilter.equals("Gagal")) continue;
