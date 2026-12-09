@@ -228,6 +228,10 @@ public class MainActivity extends Activity {
             }
         });
         gap(12);
+        TextView demoEntry = button("MASUK MODE DEMO - TANPA AKUN", Color.rgb(235,225,255), deepPurple);
+        body.addView(demoEntry, new LinearLayout.LayoutParams(-1, dp(48)));
+        demoEntry.setOnClickListener(v -> { note("Mode demo aktif. Saldo dan transaksi hanya simulasi."); showPage("Home"); });
+        gap(12);
         TextView switchMode = text(register ? "Sudah punya akun? Masuk" : "Belum punya akun? Daftar", 13, purple, true);
         switchMode.setGravity(Gravity.CENTER);
         body.addView(switchMode, new LinearLayout.LayoutParams(-1, dp(44)));
@@ -351,7 +355,7 @@ public class MainActivity extends Activity {
                 TextView m = button(name, Color.WHITE, deepPurple);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(58), 1);
                 p.setMargins(dp(3), dp(3), dp(3), dp(3)); row.addView(m, p);
-                m.setOnClickListener(v -> { if (name.contains("Top Up")) topUpDemo(); else if (name.contains("Transfer")) transferDemo(); else if (name.contains("QR")) showPage("QR"); else note("Layanan ini hanya tampilan pratinjau dan belum aktif."); });
+                m.setOnClickListener(v -> { if (name.contains("＋  Top Up")) topUpDemo(); else if (name.contains("Transfer")) transferDemo(); else if (name.contains("QR")) showPage("QR"); else note("Layanan ini hanya tampilan pratinjau dan belum aktif."); });
             }
             body.addView(row);
         }
