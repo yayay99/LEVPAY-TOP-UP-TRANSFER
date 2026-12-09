@@ -689,14 +689,4 @@ public class MainActivity extends Activity {
         }
     }
 
-};
-        for (String s : items) {
-            TextView item = text(s + "                                      ›", 14, ink, true);
-            card(item);
-            item.setOnClickListener(v -> {
-                if (s.equals("Keamanan & PIN")) showPage("Keamanan & PIN");
-                else note(s + " belum tersedia di versi awal.");
-            });
-        }
-    }
 }
